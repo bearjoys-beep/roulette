@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>1+1 체험 룰렛 · v2</title>
+  <style>
+    :root { --bg:#000; --text:#fff; --muted:rgba(255,255,255,.6); --accent:#fff; }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial}
+    .wrap{min-height:100%;display:grid;place-items:center;padding:24px}
+    .panel{width:100%;max-width:440px;display:grid;gap:18px;justify-items:center;text-align:center}
+    .wheel-box{position:relative;width:288px;height:288px;user-select:none}
+    .wheel{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 6px rgba(255,255,255,.08);
+      background: conic-gradient(#6ee7b7 0 45deg,#93c5fd 45deg 90deg,#fca5a5 90deg 135deg,#fde68a 135deg 180deg,
+        #c4b5fd 180deg 225deg,#f9a8d4 225deg 270deg,#86efac 270deg 315deg,#fcd34d 315deg 360deg);
+      transform:rotate(0deg);
+    }
+    .hub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.92)}
+    .pointer{position:absolute;left:50%;transform:translateX(-50%);top:-12px;width:0;height:0;
+      border-left:10px solid transparent;border-right:10px solid transparent;border-bottom:20px solid var(--accent)}
+    .btn{padding:12px 20px;border-radius:14px;border:none;font-weight:700;background:#fff;color:#000;cursor:pointer}
+    .btn:disabled{opacity:.6;cursor:not-allowed}
+    .hint{font-size:12px;color:var(--muted)}
+    .modal{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.7);backdrop-filter:blur(3px);padding:24px}
+    .modal[aria-hidden="false"]{display:grid}
+    .card{width:100%;max-width:420px;background:#fff;color:#111827;border-radius:16px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.35);display:grid;gap:10px}
+    .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+    .btn-dark{background:#000;color:#fff;border-radius:12px;padding:10px 14px;border:none;font-weight:700;cursor:pointer;text-align:center;text-decoration:none}
+    .btn-outline{background:#fff;color:#111827;border-radius:12px;padding:10px 14px;border:1px solid #E5E7EB;font-weight:700;cursor:pointer}
+    .micro{font-size:11px;color:#6B7280}
+    /* CSS Spin animation for robustness */
+    @keyframes spinOneShot {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(1980deg); } /* 5.5바퀴 */ 
+    }
+    .spinning { animation: spinOneShot 4.5s cubic-bezier(.2,.85,.1,1) forwards; }
+    @media (prefers-reduced-motion: reduce){
+      .spinning { animation-duration: 1ms; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="panel">
+      <div class="wheel-box" aria-live="polite">
+        <div id="wheel" class="wheel" role="img" aria-label="이벤트 룰렛"></div>
+        <div class="hub"></div>
+        <div class="pointer" aria-hidden="true"></div>
+      </div>
+      <button id="spinBtn" class="btn" type="button">룰렛 돌리기</button>
+      <div class="hint">필라테스 수업을 받을수 있을까요? <strong>두둥</strong></div>
+    </div>
+  </div>
+
+  <div id="modal" class="modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="card">
+      <div class="micro">RESULT</div>
+      <h2 style="margin:0;font-size:22px;font-weight:900">🎉 1+1 체험 당첨!</h2>
+      <p style="margin:0;color:#374151;font-size:14px">필라테스 수업을 받을수 있을까요? <strong>두둥</strong></p>
+      <div class="btn-row">
+        <a class="btn-dark" href="https://map.naver.com/p/search/%ED%95%84%EB%9D%BC%ED%85%8C%EC%8A%A4%EC%9D%B8%20%EB%A7%88%EB%93%A4/place/1427225253?c=15.00,0,0,0,dh&placePath=%3Fentry%253Dpll" target="_blank" rel="noopener">네이버지도 전화/상담</a>
+        <a class="btn-outline" href="tel:029336269">전화걸기 02-933-6269</a>
+      </div>
+      <div class="micro">* 신규 전용 · 11월 한정 · 문의는 지도 링크 또는 전화로 연결됩니다.</div>
+      <button id="closeBtn" class="btn-outline" type="button" style="margin-top:8px">닫기</button>
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      const wheel = document.getElementById('wheel');
+      const spinBtn = document.getElementById('spinBtn');
+      const modal = document.getElementById('modal');
+      const closeBtn = document.getElementById('closeBtn');
+
+      let spinning = false;
+
+      function openModal(){ modal.setAttribute('aria-hidden','false'); }
+      function closeModal(){ modal.setAttribute('aria-hidden','true'); }
+
+      function spin(){
+        if (spinning) return;
+        spinning = true;
+        // remove any previous animation state
+        wheel.classList.remove('spinning');
+        // reflow to restart animation reliably
+        // eslint-disable-next-line no-unused-expressions
+        wheel.offsetWidth;
+        // start animation
+        wheel.classList.add('spinning');
+      }
+
+      // Show modal when animation ends
+      wheel.addEventListener('animationend', () => {
+        spinning = false;
+        openModal();
+      });
+
+      spinBtn.addEventListener('click', spin);
+      closeBtn.addEventListener('click', closeModal);
+      modal.addEventListener('click', (e)=> { if (e.target === modal) closeModal(); });
+      document.addEventListener('keydown', (e)=> { if (e.key === 'Escape') closeModal(); });
+    })();
+  </script>
+</body>
+</html>
